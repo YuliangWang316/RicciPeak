@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite this version of RicciPeak if you use it."
+title: "RicciPeak: multiscale discovery and held-out scoring of broad histone ChIP-seq domains"
+type: software
+authors:
+  - family-names: "Wang"
+    given-names: "Yuliang"
+version: "0.1.dev1"
+license: MIT
+repository-code: "https://github.com/YuliangWang316/RicciPeak"
+keywords:
+  - ChIP-seq
+  - histone modifications
+  - broad domains
+  - peak calling
+abstract: "RicciPeak calls broad histone domains in paired-end ChIP-seq using separate fragments for multiscale discovery and exploratory scoring. This distribution includes synthetic installation checks, benchmark code and figure scripts."

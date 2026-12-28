@@ -1,0 +1,11 @@
+{
+  "analysis_bed": "/absolute/path/to/callable.bed",
+  "assembly": "GRCh38",
+  "chip_bam": "/absolute/path/to/chip.bam",
+  "chrom_sizes": "/absolute/path/to/chrom.sizes",
+  "input_bams": [
+    "/absolute/path/to/input.bam"
+  ],
+  "layout": "PE",
+  "sample_id": "my_IP"
+}
