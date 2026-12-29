@@ -1,4 +1,4 @@
-# RicciPeak 0.1.dev1 使用教程
+# RicciPeak 0.1.0rc1 使用教程
 
 本教程从安装开始，用一条 60,000 bp 的人工染色体演示如何识别宽域、核对统计量，再说明怎样换成自己的配对末端 ChIP-seq 数据。示例无需研究样本或集群。初次创建环境需要访问 Conda 渠道或具备本地依赖缓存。
 
@@ -8,7 +8,7 @@
 
 ```bash
 conda env create -f environment.yml
-conda activate riccipeak-dev1
+conda activate riccipeak-rc1
 unset PERL5LIB PYTHONPATH PYTHONHOME
 python -m pip install --no-deps .
 python -m pip check
@@ -46,6 +46,8 @@ python -m json.tool example/weak/run.json
 
 人工信号的真值区间为 [18000, 34000)，长度 16,000 bp。检出区间为 [18400, 33600)，长度 15,200 bp。BED 坐标从零开始，右端不计入区间。该例的检出区间全部位于真值内，交并比为 15,200 / 16,000 = 0.95，两端各少 400 bp。整段富集显著仍可能伴随边界偏差。
 
+查看 `scale_candidates.tsv` 的六行记录。第六行 [24200, 27800) 仅覆盖 3,600 bp，低于候选区间一半长度 7,600 bp。前五行覆盖均达标，但第一行对应零时刻，因此只有第二至五行的四个正尺度计入持续性。该候选没有达到 1.5 倍的连续 1 kb 核心，只由持续性分支保留。检验只用评分子集内的 456 个 IP 和 304 个 Input 片段。
+
 | 文件 | 检查要点 |
 |---|---|
 | run.json | 先确认退出码为零。核对 sample_id、status、n_candidates 和 n_peaks。本例为 toy_weak、nonempty、1 和 1。 |
@@ -72,7 +74,7 @@ cd ../my_analysis
 - `assembly`、两列的 `chrom_sizes` 文件和 BAM 头中的染色体名称、长度须一致。`analysis_bed` 指定允许纳入分析的区间。比较工具时保持分析区域与前处理一致。
 - `sample_id` 使用可辨认的样本编号。保存后检查 JSON 语法，再运行识别。
 
-**逐一核查 IP 和 Input 中的嵌合比对。** 只要读到一条补充比对（标志位 `0x800`），或一条带 `SA` 标签的主比对，RicciPeak 就会中止。若报错提及 `Stage1 validated template BED/BAM`，其中的 BED 选项仅适用于内部流程。公开命令拒绝 `chip_templates_bed` 和 `input_templates_beds`。`analysis_bed` 只限定分析区域，不能替代 BAM。
+**逐一核查 IP 和 Input 中的嵌合比对。** 默认情况下，只要读到一条补充比对（标志位 `0x800`），或一条带 `SA` 标签的主比对，RicciPeak 就会中止。若报错提及 `Stage1 validated template BED/BAM`，其中的 BED 选项仅适用于内部流程。公开命令拒绝 `chip_templates_bed` 和 `input_templates_beds`。`analysis_bed` 只限定分析区域，不能替代 BAM。
 
 保留原文件，在副本中按模板整体排除涉及嵌合比对的片段，包括双端及相关比对记录。只删标签或补充记录可能让嵌合片段留在分析中。IP 和 Input 应用同一排除规则，记录排除的模板数，将新 BAM 按坐标排序并重建索引，再更新清单中的文件路径。
 
@@ -93,7 +95,7 @@ python -IB -m riccipeak call --sample-json sample.json --out result_01
 
 ## 查看分配情况后再解释富集分数
 
-独立脚本 audit_assignment.py 读取已安装 0.1.dev1 的计数模块，不改动样本或峰文件。输入与调用器相同，清单内使用绝对路径。完成教程的演示后，在 tutorial 下执行下列命令。
+独立脚本 audit_assignment.py 读取已安装 0.1.0rc1 的计数模块，不改动样本或峰文件。输入与调用器相同，清单内使用绝对路径。完成教程的演示后，在 tutorial 下执行下列命令。
 
     python -IB audit_assignment.py --sample-json example/toy/weak_long.json
 
@@ -102,3 +104,29 @@ python -IB -m riccipeak call --sample-json sample.json --out result_01
 脚本计算两半曲线之差在窗口间的方差，再除以每个片段独立等概率分配时的期望值，同时给出 Pearson 相关。使用从染色体起点划分、互不重叠、完整且可用的窗口，计数不做深度归一化。未定义值以 null 表示。检查自己的文库时，替换为样本 JSON 路径，大文件请在有足够内存的计算节点上运行。比值远低于 1 时要检查读名和排序方式。接近 1 也不能证明统计独立或保证控制假发现率。脚本不会重新分配片段、选择阈值或调用峰。
 
 qvalue_model 是探索性评分。片段分配方式会影响弱信号恢复。判断峰间是否连续时，请检查局部覆盖并寻找独立证据。
+## 7. 在解读峰之前先看拆分
+
+内置 audit 使用相同的样本清单，只做诊断。以下示例在 tutorial 目录运行，目标目录需未使用。
+
+```bash
+python -IB -m riccipeak audit --sample-json example/toy/weak_long.json
+python -IB -m riccipeak call --sample-json example/toy/weak_long.json --assignment stable --out example/stable
+python -IB -m riccipeak call --sample-json example/toy/weak_long.json --assignment iid --stream 1 --out example/iid1
+```
+
+默认 legacy 沿用研究中的 CRC32 分配。stable 对同一份种子、读名和读组信息计算 8 字节 BLAKE2b 摘要，按首字节分组。iid 每个文库用一个 PCG64 随机流，初始化序列为 [17, 文库序号, 流编号]。IP 序号为 0，Input 按清单顺序排列。流编号默认 0。改变文库或片段处理顺序可能改变分配。两个备选模式只做敏感性检查。模拟验证单独指定流，相同编号不能逐片段复现模拟抽样。请在看输出前记录模式。
+
+在 run.json 中读取 assignment_diagnostics。按通过筛选的片段计数顺序，每 10 个片段组成一组，记录进入发现集的片段数，直方图按 0 至 10 排列。各片段独立且等概率时，落在 4 或 6 的合计概率为 420/1024。对 N 个完整、无屏蔽窗口，用发现与评分计数之差的总体方差，除以 (1 − 1/N) 乘窗口总片段数的平均值。当计算 IP 减合并 Input 的信号差时，分母仍将 IP 和 Input 的原始片段数相加。窗口过少、无片段或序列恒定时，无法计算的字段写为 null。
+
+有至少 100 组且 90% 以上落在 4 或 6，或一个文库至少有 100 个窗口及 1,000 个片段，方差比在 0.5–1.5 以外时，程序会提醒。子集为空也会提醒。这些是排查线索。没有提醒或比值接近 1，均不能证明拆分独立或错误率受控。
+
+## 8. 显式处理嵌合记录
+
+默认模式遇到补充比对或带 SA 的主比对会停止。核对原因后，可在 audit 或 call 中显式加入 `--skip-chimeric`。程序逐个 BAM 扫描带 SA 或补充比对的记录，移除该文件内同名的全部记录，包括另一条无标签的配对读段和其他读组内的同名记录。必要时在临时目录重建 BAM 与索引，并报告排除的读名数和记录数。跨读组重名可能导致保守的额外排除。标记读名超过 200 万时停止。临时目录需要能容纳一份过滤后的 BAM 与索引。保留原始数据，对两份 IP 和对应 Input 采用相同规则，核对剩余深度。
+
+## 9. 如何用另一份 IP 复查间隙
+
+1. 在查看第二份信号前，固定第一份 IP 上两相邻峰的坐标、间隙及各峰内侧与间隙等宽的片段。固定组装、可分析区域和片段中点规则。任一侧长度不足时标记无法评估。
+2. 取另一份 IP 及其匹配 Input，在同一线性纵轴上展示深度归一化信号。记录原始计数、可用文库总量和三段长度，单列屏蔽区和分母为零的情形。共享 Input 会限制独立性。
+3. 同时看间隙是否达到 1.5 倍富集、是否低于两侧。前一项达标仍可出现局部低谷。低计数或无法判定的情况要保留。
+4. 交换两份 IP，两个方向分开报告，不能当作两个独立重复，也不能据此确定生物学边界真值。

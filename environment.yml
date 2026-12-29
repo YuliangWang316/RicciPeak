@@ -1,4 +1,4 @@
-name: riccipeak-dev1
+name: riccipeak-rc1
 channels:
   - conda-forge
   - bioconda

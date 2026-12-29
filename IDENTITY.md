@@ -12,3 +12,7 @@ RicciPeak 0.1.dev1 uses the study implementation core_or_persistent_weak_2026120
 All 16 computational and supporting files other than the payload README, provenance and manifest are byte-identical to the study source. This includes all engine Python files, model configuration, test references and the command launcher. The public package replaces the historical handoff note, omits site job identifiers and receipt metadata, and refreshes the manifest. The outer wrapper verifies that manifest and warns about exploratory scoring. Packaging metadata, documentation and licensing also differ. These changes leave the algorithm, tested parameters and expected peaks unchanged.
 
 For the original study source, consult Additional file 1 of the study. The release does not include BAM data, the manuscript or comparator binaries.
+
+## Release candidate 0.1.0rc1
+
+The pinned study payload remains byte-for-byte unchanged. The outer CLI records diagnostics and offers two optional assignment alternatives and explicit whole-query-name exclusion. Only the default legacy assignment with strict processing is intended to replay the study implementation. Additional diagnostics and CLI metadata change run.json. The software DOI 10.5281/zenodo.25713169 identifies the earlier release. The benchmark and plot extension reads archived values. It does not alter the caller or run the final test.
