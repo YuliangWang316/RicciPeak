@@ -1,132 +1,57 @@
-# RicciPeak 0.1.0rc1 user guide
+# RicciPeak 0.1.0rc2 | Paired-end tutorial
 
-Call a domain on a 60,000 bp artificial chromosome, inspect the evidence for that call and prepare a paired-end ChIP-seq sample. The example runs locally without study files or cluster access. Creating a Conda environment requires access to the listed channels or a populated cache.
+This local candidate calls broad histone domains with matched Input. Keep a separate installation for each software version. The two published archives cover earlier versions.
 
-## 1. Install the release candidate
+## 1. Check a clean installation
 
-Run from the source root on Linux or macOS. Use a new Conda environment and stop if any command fails.
+Run from the extracted source directory. A clean Linux or macOS Python 3.11 environment and indexed paired-end BAMs are recommended. Installation may need access to package repositories. The small example needs no public data download.
 
 ```bash
-conda env create -f environment.yml
-conda activate riccipeak-rc1
-unset PERL5LIB PYTHONPATH PYTHONHOME
-python -m pip install --no-deps .
-python -m pip check
+python3.11 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+python -IB -m riccipeak --version
 python -IB -m riccipeak verify
+python -IB tutorial/demo.py --out demo
 ```
 
-Expect `PACKAGE_MEMBERS_MATCH`. The reference environment uses Python 3.11.13, NumPy 2.3.3, SciPy 1.16.0 and pysam 0.23.3. If you already installed this build, activate its environment and run the final two checks. If another environment uses this name, append `-n riccipeak-review2` to the creation command and activate that name instead. Keep the original environment intact.
+For the separate wheel, replace the installation line with `python -m pip install /path/to/riccipeak-0.1.0rc2-py3-none-any.whl`. The tutorial scripts live in the source and tutorial archives. Choose a fresh directory for each run. The demo ends with `EXAMPLE_OK`. It creates a synthetic reference, IP, Input and JSON files. The archived assignment yields chrToy [18400,33600) in demo/weak/peaks.bed. The random example with stream 7 yields [18000,31600) in demo/randomized/peaks.bed. These are examples of seed sensitivity.
 
-## 2. Run the example
-
-The example needs a fresh directory named example.
+## 2. Examine assignment before scoring
 
 ```bash
-cd tutorial
-python -IB demo.py --out example
+python -IB -m riccipeak audit --sample-json demo/toy/weak_long.json --stream 7
+python -IB -m riccipeak call --sample-json demo/toy/weak_long.json --stream 7 --out trial
+head -n 3 trial/annotated_domains.tsv
 ```
 
-After printing `ALL_FOUR_H01_CASES_MATCH`, the script runs the weak-domain case separately and verifies its BED checksum. Look for `EXAMPLE_OK` and the output path.
+The default is seeded Bernoulli assignment in completed-pair order. The seed is 17 and the default stream offset is 0. A nonzero stream applies only to iid mode. The assignment diagnostics report runs of same-group fragments, ten-fragment blocks and dispersion. An unusual assignment requires review. Reordering equal-coordinate records or changing the stream can change calls. Keep the original file hashes and stream. The validation analysis used simulation order and its own recorded streams. The example cannot regenerate those draws by changing a single integer.
 
-| Case | Expected result |
-|---|---|
-| strong_short | chrToy [11400, 20600) |
-| weak_long | chrToy [18400, 33600) |
-| identical_null | valid_empty with zero peaks |
-| strong_repeat | BED identical to strong_short, byte for byte |
+To check legacy results choose `--assignment legacy` with no stream offset. For deterministic assignment by query name and read group choose `--assignment stable`. Always record the mode.
 
-## 3. Follow one weak domain through the output
+## 3. Use an IP and its matched control
+
+Make a copy of sample.example.json. Replace each path with an absolute path on your system. Use the same assembly, sequence names and lengths in the BAM headers, chromosome size file and callable BED. Use a unique sample_id. The chip_bam is a coordinate-sorted indexed IP file. The input_bams list contains the matched processed Input. The example expects paired-end layout PE. Do not supply single-end data, unaligned reads or a coverage track. The mask describes included sequence and must follow zero-based half-open BED coordinates.
 
 ```bash
-cat example/weak/peaks.bed
-head -n 2 example/weak/hybrid_candidates.tsv
-head -n 2 example/weak/domains.tsv
-python -m json.tool example/weak/run.json
+python -IB -m riccipeak audit --sample-json ip1.json
+python -IB -m riccipeak call --sample-json ip1.json --stream 1 --out ip1
+python -IB -m riccipeak call --sample-json ip2.json --stream 2 --out ip2
 ```
 
-The signal spans [18000, 34000), or 16,000 bp. The call spans [18400, 33600), or 15,200 bp. BED coordinates start at zero and exclude the right endpoint. The entire call lies within the true domain, giving a base-pair Jaccard index of 15,200 / 16,000 = 0.95. The call misses 400 bp at each end. Strong evidence for enrichment can coexist with imprecise boundaries.
+The caller rejects supplementary or SA-tagged records by default. Inspect such data. If whole-name removal is appropriate, pass `--skip-chimeric` consistently. This removes all records for every flagged query name across read groups, including mates without a tag. It requires a second pass and temporary disk space. Retain the exclusion counts. Preprocess separately if names are reused or memory is limiting.
 
-Read all six rows of `scale_candidates.tsv`. Row six spans [24200, 27800), only 3,600 bp. A scale must cover at least half of the 15,200-bp candidate, or 7,600 bp. Rows one to five clear this threshold. Row one has time zero, so only the four positive scales in rows two to five count towards persistence. No 1-kb core clears the 1.5-fold requirement. Persistence alone retains the candidate. The score uses the 456 IP and 304 Input fragments in the scoring subset.
+## 4. Read the evidence
 
-| File | What to check |
-|---|---|
-| run.json | First confirm a zero process exit code. Check sample_id, status, n_candidates and n_peaks. Here they read toy_weak, nonempty, 1 and 1. |
-| hybrid_candidates.tsv | This file records selection before testing. Here branch is broad and retain is True. Four positive smoothing scales support the interval. Including scale 0 brings the total to five. The core branch requires a contiguous enriched core. The both label means that both rules passed. |
-| domains.tsv | The heldout_chip and heldout_input counts are 456 and 304. The descriptive full-library counts are 912 and 608. The test uses the held-out counts. With only one candidate tested here, pvalue_model and qvalue_model both equal approximately 3.425 × 10⁻⁶. |
-| peaks.bed | This file contains intervals that passed the model threshold. Read pvalue_model and qvalue_model in domains.tsv for the raw and adjusted model scores. |
+- run.json records the version, configuration, status and diagnostics. A completed empty result and a failure have different meanings.
+- peaks.bed uses zero-based, half-open genomic coordinates. hybrid_candidates.tsv and scale_candidates.tsv contain the discovery evidence.
+- annotated_domains.tsv begins with a JSON comment and then a tab-separated header. Skip the comment when importing a table. BY_adjusted_P measures model-based evidence for total enrichment in an interval. The compatibility output domains.tsv retains qvalue_model. The cutoff does not establish domain continuity or general FDR control.
+- Inspect both flanks and the middle of a proposed join in a separate IP. Flag weak or unassessable troughs for review. Biological replication and within-library assignment address different questions.
 
-**Interpreting q ≤ 0.05.** RicciPeak performs a one-sided enrichment test and applies the Benjamini–Yekutieli adjustment across retained candidates on all chromosomes in the sample. The 0.05 cutoff is a model-based decision rule. It does not establish an observed false discovery rate below 5%, a 95% probability that a particular peak is genuine or a 5% probability that a background library yields any peak. Both fragment sets come from the same library. Partitioning alone does not guarantee statistical independence. Use independent biological replicates to assess reproducibility.
-
-## 4. Prepare an existing sample
-
-From the tutorial directory, copy `sample.example.json` to a separate analysis directory. Keep the original template intact. Use this section only when you have chosen an existing sample.
+## 5. Summarize independent replicate sets
 
 ```bash
-mkdir ../my_analysis
-cp sample.example.json ../my_analysis/sample.json
-cd ../my_analysis
+python -IB -m riccipeak consensus --bed ip1/peaks.bed ip2/peaks.bed --minimum 2 --chrom-sizes chrom.sizes --out shared
 ```
 
-Edit `sample.json` before proceeding. Replace all example values. Use one manifest and a fresh output directory for each IP replicate.
-
-- Set `chip_bam` to the absolute path of one IP BAM. Supply a list of absolute paths to one or more independent matched controls in `input_bams`. Each file must be distinct, including the IP.
-- Set `layout` to `PE`. Supply coordinate-sorted paired-end BAMs with accessible indices. Single-end libraries and fragment BED files are unsupported.
-- Check the assembly name, chromosome names and lengths against the two-column `chrom_sizes` file and the BAM headers. Set `analysis_bed` to the BED of intervals eligible for analysis. Keep this mask and preprocessing consistent across callers.
-- Set `sample_id` to an informative label. Save the manifest, inspect its JSON syntax and run the caller.
-
-**Check for chimeric alignments in every IP and Input.** By default, RicciPeak stops if it encounters even one supplementary alignment (flag `0x800`) or a primary alignment with an `SA` tag. If the error mentions `Stage1 validated template BED/BAM`, the BED alternative applies to an internal workflow only. The public command rejects `chip_templates_bed` and `input_templates_beds`. The `analysis_bed` file defines the genomic mask and cannot replace a BAM.
-
-Keep the original files. In a separate copy, exclude each affected template in full, including both mates and associated alignments. Deleting only the tag or the supplementary record can leave a chimeric fragment in the analysis. Use the same exclusion policy for IP and Input, record the number of excluded templates, sort the resulting BAMs by coordinate and rebuild their indices. Update the manifest to point to the new files.
-
-```bash
-python -m json.tool sample.json
-python -IB -m riccipeak call --sample-json sample.json --out result_01
-```
-
-On success, inspect `result_01/run.json` before reading the candidate table, test table and BED. If the call fails, retain standard error and `failure.json` if present. Record a valid zero only when the command succeeds and the report states `valid_empty` with zero peaks. An empty or missing BED alone cannot establish this. Retry in a fresh directory such as `result_02` after addressing the cause.
-
-## 5. Preserve the run
-
-Keep the environment, input hashes, commands and outputs. The run identifier is explained in ../IDENTITY.md. Check local paths and sample identifiers before sharing any result.
-
-## What can be reproduced locally
-
-The example checks the installed caller on artificial reads. To audit study results from archived measurements or rebuild figures, see ../reproduction/README.md. These steps use separately distributed study materials.
-
-## Check the split before interpreting an enrichment score
-
-The optional audit_assignment.py script uses the installed 0.1.0rc1 counting code and leaves the sample and peak files untouched. It accepts the same paired-end manifest with absolute paths. After running the example in section 2, run this command from tutorial.
-
-    python -IB audit_assignment.py --sample-json example/toy/weak_long.json
-
-The artificial weak example has a discovery fraction of 0.5 in each library. It gives 30 complete 2-kb windows, six complete 10-kb windows and a ratio of zero at both scales. Here the IP minus Input profiles in the two halves are identical. This deliberately structured example illustrates why a global 50:50 split is insufficient evidence of independence. It is outside the evaluation sets.
-
-The script compares the variance of the difference between the two profiles with its expectation under independent fair assignment of fragments. It reports the ratio alongside Pearson correlation. The counts are raw and the windows are nonoverlapping, fixed to the chromosome origin, complete and unmasked. An undefined number is printed as null. For a new paired-end analysis, replace the example path with the sample JSON and run on a machine with sufficient memory for whole-library counting. Check read naming and ordering when the ratio is far below one. Values around one do not establish independence or guarantee control of false discoveries. This script never changes an assignment, fits a cutoff or selects a peak.
-
-Treat qvalue_model as an exploratory score. Changing the split may affect weak signal recovery. Inspect local coverage and seek independent evidence before interpreting continuity.
-## 7. Inspect the split before interpreting the peaks
-
-Run the built-in audit on the same manifest. It reports diagnostics without producing peaks.
-
-```bash
-python -IB -m riccipeak audit --sample-json example/toy/weak_long.json
-python -IB -m riccipeak call --sample-json example/toy/weak_long.json --assignment stable --out example/stable
-python -IB -m riccipeak call --sample-json example/toy/weak_long.json --assignment iid --stream 1 --out example/iid1
-```
-
-The default `legacy` assignment uses the original CRC32 rule. The optional `stable` mode uses the first byte of an 8-byte BLAKE2b digest of the same seed, query name and read group. The optional `iid` mode uses one PCG64 stream per library, initialized by [17, library index, stream]. Index 0 is the IP and the Inputs follow their order in the manifest. Stream 0 is the default. Changing library order or template order can change the assignment. These are sensitivity checks. The validation simulation uses separate indexed streams. A matching stream number does not reproduce those simulated draws. Record the mode before looking at results.
-
-Read `assignment_diagnostics` in `run.json`. Each full block contains ten accepted templates in counting order. The histogram runs from zero to ten discovery assignments. Under a fair independent split, four or six assignments have combined probability 420/1024. For each complete unmasked window the report uses raw counts. It compares the variance of the discovery minus scoring profile with (1 − 1/N) times the mean total count across N windows. In the IP-minus-pooled-Input contrast, the reference counts both libraries with positive signs. A single window, no fragments or a constant profile can make individual statistics undefined. Such fields read null.
-
-Alerts flag at least 90% of 100 or more blocks at four or six, or a per-library variance ratio outside 0.5–1.5 when at least 100 windows and 1,000 fragments are available. The report also flags an empty subset. These engineering checks are descriptive. They cannot certify error rates. Neither a quiet audit nor a ratio near one is a reason to assume that discovery and scoring are independent.
-
-## 8. Handle split alignments explicitly
-
-Strict mode stops on supplementary or primary SA-tagged alignments. After reviewing the cause, you can request `--skip-chimeric` with either audit or call. This scans each BAM for SA tags and supplementary alignments. For each file the program omits every record sharing a flagged query name, including untagged mates across all read groups, and indexes a temporary BAM when needed. It reports excluded names and records. Duplicate query names across read groups can lead to additional exclusions. More than two million flagged names stops the run. Allow temporary space for a filtered BAM plus its index. Keep the original BAMs. Apply the same policy to both IPs and Inputs, record it and reassess library depth.
-
-## 9. Review a gap in a second IP
-
-1. Before opening the second track, save the coordinates of two neighboring calls from the first IP, their gap, and equal-width segments just inside the two calls. Keep the assembly, callable mask and midpoint rule fixed. Mark a gap unassessable if either flank is shorter than the required width.
-2. Use the other IP and its matched Input. On one linear scale, display both depth-normalized tracks. Record raw counts, usable library totals and the three interval lengths. Flag masked intervals and zero denominators. A common Input limits independence.
-3. Compare gap enrichment with both flanks. For the archived 1.5-fold screen, record threshold support separately from the flank comparison. A supported gap can still be a local trough. Save the result even when counts are insufficient.
-4. Reverse IP roles and report both directions separately. A direction swap is a sensitivity check on the same pair. It cannot supply biological boundary truth.
+Use separate biological replicates for the same mark, assembly, mask and cell context. Each input file contributes at most one vote per base. depth.bedGraph reports the number of supporting files. consensus.bed contains regions meeting the requested count. consensus.json records checksums and settings. The coverage rule supplies no pooled P value. Do not count repeat splits or copies of one IP as independent replicates.

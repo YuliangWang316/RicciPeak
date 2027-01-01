@@ -1,18 +1,21 @@
-# Study and release identity
+# RicciPeak release history
 
-RicciPeak 0.1.dev1 uses the study implementation core_or_persistent_weak_20261207_dev1. The stable identifier in the engine output is classical_ricci_v12_hybrid_dev1. The package contains one integrated caller.
+Use the identifier of the implementation actually run. The development build, the later CLI defaults and the simulation procedures are distinct.
 
-| Object | SHA-256 |
-|---|---|
-| Original study manifest | db7145da93ac14e395fdebcf69b602d2b30db02a57018266d9701744a5d42562 |
-| Public package manifest | 2e3ebdabfb20b8fea50b26b00fb56411ba0f17dea88657e1dde40b53ff56ddd9 |
-| Shared launcher, cli.py | 35cce1bb31044fb8331039440806360e06aeb314056b29e6630c4d458a8b358b |
-| Expected smoke output | f2788b14e7264a7230d58e6fba680b240da09d9cb23c5b112d2e24295ee11aa6 |
+| Build | Default | Identifier |
+|---|---|---|
+| 0.1.dev1 | Archived read-name split | [10.5281/zenodo.25713169](https://doi.org/10.5281/zenodo.25713169) |
+| 0.1.0rc1 | Legacy read-name split with diagnostics | [10.5281/zenodo.25744389](https://doi.org/10.5281/zenodo.25744389) |
+| 0.1.0rc2 | Seeded random allocation in the order in which paired fragments are completed | [10.5281/zenodo.25855172](https://doi.org/10.5281/zenodo.25855172) |
 
-All 16 computational and supporting files other than the payload README, provenance and manifest are byte-identical to the study source. This includes all engine Python files, model configuration, test references and the command launcher. The public package replaces the historical handoff note, omits site job identifiers and receipt metadata, and refreshes the manifest. The outer wrapper verifies that manifest and warns about exploratory scoring. Packaging metadata, documentation and licensing also differ. These changes leave the algorithm, tested parameters and expected peaks unchanged.
+## What changed in 0.1.0rc2
 
-For the original study source, consult Additional file 1 of the study. The release does not include BAM data, the manuscript or comparator binaries.
+The packaged study engine has the same file bytes as the rc1 payload. For the current default, the wrapper supplies a separate PCG64 random stream for each library using the fixed seed 17, library index and stream offset. Stream 0 is the default. Pair order and the stream are part of the method specification. A nonzero stream is accepted only in iid mode.
 
-## Release candidate 0.1.0rc1
+The CLI annotates the results with the version and assignment, records diagnostics, and supports a separate descriptive replicate consensus command. Consensus reports overlap without pooling fragment counts. Treat adjusted enrichment statistics as exploratory.
 
-The pinned study payload remains byte-for-byte unchanged. The outer CLI records diagnostics and offers two optional assignment alternatives and explicit whole-query-name exclusion. Only the default legacy assignment with strict processing is intended to replay the study implementation. Additional diagnostics and CLI metadata change run.json. The software DOI 10.5281/zenodo.25713169 identifies the earlier release. The benchmark and plot extension reads archived values. It does not alter the caller or run the final test.
+The matching study analyses include simulator-order draws and completed-pair-order runs. Replaying a simulator-order mean requires the original input and draw provenance. It is not produced by a default invocation or a single stream offset. The analytical software archive contains code for the reported study summaries starting at the supplied measurements. The exact input ZIPs are separate. The source ZIP and wheel retain the candidate build metadata for provenance.
+
+## Integrity
+
+For a GitHub repository checkout use its root SHA256SUMS. For the three release downloads use the SHA256SUMS attached to the release. The caller source archive and analysis archive each include an internal manifest. The Git bundle contains an unpacked history with the caller in the root and the analysis in reproduction/. Older files and citations remain accessible at their own version tags.
