@@ -16,6 +16,10 @@ The CLI annotates the results with the version and assignment, records diagnosti
 
 The matching study analyses include simulator-order draws and completed-pair-order runs. Replaying a simulator-order mean requires the original input and draw provenance. It is not produced by a default invocation or a single stream offset. The analytical software archive contains code for the reported study summaries starting at the supplied measurements. The exact input ZIPs are separate. The source ZIP and wheel retain the candidate build metadata for provenance.
 
+## R10C analysis release
+
+The [R10C archive](https://doi.org/10.5281/zenodo.25864014) versions analysis and figure code separately from the method. R10C packages the unmodified 0.1.0rc2 caller and a new workflow that requires the matching data supplements. Use the version string `0.1.0rc2` for the Python package. The distribution tag `v0.1.0rc2-r10c` identifies this combination. The earlier [rc2 distribution](https://doi.org/10.5281/zenodo.25855172) retains the previous analysis snapshot.
+
 ## Integrity
 
 For a GitHub repository checkout use its root SHA256SUMS. For the three release downloads use the SHA256SUMS attached to the release. The caller source archive and analysis archive each include an internal manifest. The Git bundle contains an unpacked history with the caller in the root and the analysis in reproduction/. Older files and citations remain accessible at their own version tags.

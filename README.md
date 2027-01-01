@@ -2,6 +2,10 @@
 
 RicciPeak identifies broad histone domains from paired-end ChIP-seq and matched Input. It uses separate fragments for discovery and whole-interval enrichment testing. A small adjusted P value does not establish continuity through an internal valley or guarantee interval-level false discovery rate control.
 
+## Analysis update · R10C
+
+The caller remains **0.1.0rc2**. Its source and wheel are unchanged. The [R10C workflow](RicciPeak-0.1.0rc2-r10c-reproduction.zip) adds four checks for the weighting of simulation scenarios, the cost of withholding internal joins, gene-expression matching and GC sensitivity of chromatin-contact comparisons. It also includes revised graphics and a source-index check. Cite [the R10C analysis release](https://doi.org/10.5281/zenodo.25864014) for these scripts and the software version actually used for peak calling.
+
 ## Choose the implementation
 
 | Version | Assignment and intended use | Permanent archive |
@@ -37,9 +41,16 @@ A real run requires a coordinate-sorted, indexed paired-end IP BAM, matched Inpu
 
 ## Reproduce the analyses
 
-The [analysis archive](RicciPeak-0.1.0rc2-reproduction.zip) contains the numerical and figure programs, with checks for the exact input archive versions. See its README for the separate data requirements and commands. The scope includes domain and endpoint metrics, recall settings, split sensitivity, HiddenDomains diagnostics and comparisons with RNA and Hi-C measurements. The workflow starts at archived measurements. It cannot reconstruct unprovided study data or stand in for native peak calling. The public code contains no study data, fonts or third-party executables.
+Extract the [R10C analysis archive](RicciPeak-0.1.0rc2-r10c-reproduction.zip) to a clean directory. It contains the numerical and plotting programs, a file inventory and a staging command. Use the three matching study data archives listed in the analysis README. The code archive contains no study data, manuscript, alignments, third-party executables or licensed fonts.
 
-For a source checkout with earlier releases, use the [Git bundle](RicciPeak-0.1.0rc2.bundle) and run `git clone -b main RicciPeak-0.1.0rc2.bundle RicciPeak` in an empty directory. The bundled tag identifies the unpacked source and analysis programs. GitHub tags identify the corresponding distributions.
+The workflow reads archived measurements. It does not recreate the underlying alignments or native caller runs. The checks cover simulation overlap, domains and endpoints, controls, replicate profiles, HiddenDomains, gene expression and chromatin contacts. After staging, the four R10C analyses can also run independently of plotting.
 
-[Release files](https://github.com/YuliangWang316/RicciPeak/releases/tag/v0.1.0rc2) · [Repository checksums](SHA256SUMS) · [License](LICENSE) · [Rights](RIGHTS.md) · [Citation](CITATION.cff)
+For an unpacked source checkout with the earlier versions, download the [Git bundle](RicciPeak-0.1.0rc2-r10c.bundle) and run:
 
+```bash
+git clone -b main RicciPeak-0.1.0rc2-r10c.bundle RicciPeak
+```
+
+The bundle contains the caller in the project root and the analysis programs under `reproduction/`. Its tags identify unpacked source commits. The public GitHub tags identify the packaged distributions. The [previous workflow](RicciPeak-0.1.0rc2-reproduction.zip) requires earlier input archives.
+
+[Release assets](https://github.com/YuliangWang316/RicciPeak/releases/tag/v0.1.0rc2-r10c) · [Analysis DOI](https://doi.org/10.5281/zenodo.25864014) · [File checksums](SHA256SUMS) · [License](LICENSE) · [Rights](RIGHTS.md) · [Citation](CITATION.cff)

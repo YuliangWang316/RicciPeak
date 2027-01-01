@@ -1,11 +1,11 @@
 cff-version: 1.2.0
-message: "Please cite this version of RicciPeak if you use it."
+message: "Cite this distribution for the R10C workflow. Cite the specific caller release for peak calling."
 title: "RicciPeak: multiscale discovery and held-out scoring of broad histone ChIP-seq domains"
 type: software
 authors:
   - family-names: "Wang"
     given-names: "Yuliang"
-version: "0.1.0rc2"
+version: "0.1.0rc2-r10c"
 date-released: "2027-01-01"
 license: MIT
 repository-code: "https://github.com/YuliangWang316/RicciPeak"
@@ -14,5 +14,6 @@ keywords:
   - histone modifications
   - broad domains
   - peak calling
-abstract: "RicciPeak calls broad histone domains in paired-end ChIP-seq using separate fragments for multiscale discovery and exploratory scoring. This distribution includes synthetic installation checks, benchmark code and figure scripts."
-doi: "10.5281/zenodo.25855172"
+abstract: "Analysis release R10C combines the unchanged RicciPeak 0.1.0rc2 caller with updated benchmark, statistical sensitivity and plotting programs for paired-end histone ChIP-seq."
+doi: "10.5281/zenodo.25864014"
+url: "https://github.com/YuliangWang316/RicciPeak/releases/tag/v0.1.0rc2-r10c"
